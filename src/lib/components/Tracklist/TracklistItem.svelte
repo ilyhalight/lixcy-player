@@ -42,6 +42,7 @@
           variant="text"
           iconType="full"
           size="s"
+          data-id="tracklist-item-like"
           onclick={async (event: Event) => {
             event.stopPropagation();
             await onlikeToggle(audio, audio.isLiked);
@@ -70,6 +71,8 @@
 
   .tracklist-item__actions {
     display: none;
+    position: absolute;
+    right: 3rem;
   }
 
   .tracklist-item:hover .tracklist-item__actions {
@@ -100,6 +103,7 @@
     gap: 1rem;
     align-items: center;
     margin-left: auto;
+    position: relative;
   }
 
   .tracklist-item.selected .tracklist-item__duration {

@@ -1,3 +1,7 @@
+# 0.0.4
+
+- Fixed tracklist item actions position
+
 # 0.0.3
 
 - Added audio search
@@ -6,6 +10,7 @@
 # 0.0.2
 
 - Splitted `+page.svelte` to components
+
   - Added `Tracklist` components
   - Added `Player` components
 
