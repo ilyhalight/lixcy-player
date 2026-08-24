@@ -4,12 +4,16 @@
   import iconSkipPreviousRounded from "@ktibow/iconset-material-symbols/skip-previous-rounded";
   import type { MouseEventHandler } from "svelte/elements";
 
+  import type { Artist } from "@toil/vk-audio/types/client/section";
+
   import PlayerVolume, {
     type Props as PlayerVolumeProps,
   } from "./PlayerVolume.svelte";
   import PlayerPlayPause, {
     type Props as PlayerPlayPauseProps,
   } from "./PlayerPlayPause.svelte";
+  import PlayerScrobbleStatus from "./PlayerScrobbleStatus.svelte";
+  import type { ScrobbleMeta } from "$lib/scrobbles/base";
 
   type Props = {
     playerFull?: boolean;
@@ -17,7 +21,10 @@
     hasNextAudio?: boolean;
     isPlaying?: boolean;
     isMuted?: boolean;
+    isScrobbled?: boolean;
     volume?: number;
+    duration?: number;
+    scrobbleMeta: ScrobbleMeta;
     onClickPrev?: MouseEventHandler<HTMLButtonElement>;
     onClickNext?: MouseEventHandler<HTMLButtonElement>;
     onClickPlayPause?: PlayerPlayPauseProps["onclick"];
@@ -30,6 +37,9 @@
     hasNextAudio = false,
     isPlaying = false,
     isMuted = false,
+    isScrobbled = false,
+    duration = 1,
+    scrobbleMeta = $bindable(),
     volume = $bindable<number>(0),
     onClickPrev,
     onClickNext,
@@ -40,7 +50,16 @@
 </script>
 
 <div class="player-middle__actions">
-  <div class="player-middle__actions-left"></div>
+  <div class="player-middle__actions-left">
+    {#if playerFull}
+      <PlayerScrobbleStatus
+        {playerFull}
+        {isScrobbled}
+        {duration}
+        bind:scrobbleMeta
+      />
+    {/if}
+  </div>
   <div class="player-middle__actions-middle">
     <Button
       variant="text"
@@ -82,6 +101,11 @@
   :global(.player-full) .player-middle__actions .player-middle__actions-right {
     position: absolute;
     right: 1rem;
+  }
+
+  :global(.player-full) .player-middle__actions .player-middle__actions-left {
+    position: absolute;
+    left: 1rem;
   }
 
   @media screen and (max-width: 768px) {

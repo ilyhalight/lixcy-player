@@ -7,8 +7,14 @@
   import PlayerProgress from "./PlayerProgress.svelte";
   import PlayerVolume from "./PlayerVolume.svelte";
   import { onMount } from "svelte";
-  import type { ScrobbleItem } from "$lib/scrobbles/base";
+  import {
+    getMeta,
+    type ScrobbleItem,
+    type ScrobbleMeta,
+  } from "$lib/scrobbles/base";
   import { MalojaScrobbler } from "$lib/scrobbles/maloja";
+  import PlayerScrobbleStatus from "./PlayerScrobbleStatus.svelte";
+  import { app } from "$lib/api";
 
   type Props = {
     mediaPlayer: HTMLElement | null;
@@ -52,6 +58,18 @@
     minScrobbleTime > 10 && playingTime > minScrobbleTime,
   );
 
+  const getScrobbleMetaBySelected = () => {
+    return {
+      title: selectedAudio.title,
+      artists: selectedAudio.artists.map((artist) => artist.name),
+      id: `vk_${selectedAudio.ownerId}_${selectedAudio.id}`,
+      trackId: selectedAudio.id,
+    };
+  };
+
+  // svelte-ignore state_referenced_locally
+  let scrobbleMeta = $state<ScrobbleMeta>(getScrobbleMetaBySelected());
+
   $effect(() => {
     if (!canScrobble) {
       return;
@@ -59,6 +77,24 @@
 
     (async () => {
       await scrobble();
+    })();
+  });
+
+  $effect(() => {
+    console.log("scrobbleMeta updated", scrobbleMeta);
+  });
+
+  $effect(() => {
+    const audioId = selectedAudio.id;
+    const ownerId = selectedAudio.ownerId;
+    (async () => {
+      const scrobbleData = await getMeta(ownerId, audioId);
+      if (!scrobbleData) {
+        scrobbleMeta = getScrobbleMetaBySelected();
+        return;
+      }
+
+      scrobbleMeta = scrobbleData;
     })();
   });
 
@@ -84,13 +120,14 @@
       return;
     }
 
-    const { title, album, artists } = selectedAudio;
-    const artistNames = artists.map((art) => art.name);
+    const { album } = selectedAudio;
+    const { title, artists } = scrobbleMeta;
+    const albumName = album && album.title !== "unnamed" ? album.title : undefined;
     const data: ScrobbleItem = {
       title,
-      artists: artistNames,
-      album: album ? album.title : undefined,
-      albumArtists: album ? artistNames : undefined,
+      artists,
+      album: albumName,
+      albumArtists: albumName  ? artists : undefined,
       length: selectedAudio.duration,
       duration: playingTime,
     };
@@ -164,6 +201,9 @@
       hasNextAudio={!!nextAudio}
       {isPlaying}
       {isMuted}
+      {isScrobbled}
+      duration={selectedAudio.duration}
+      bind:scrobbleMeta
       bind:volume={sliderVolume}
       onClickPrev={async () => prevAudio && (await changeSource(prevAudio))}
       onClickNext={async () => nextAudio && (await changeSource(nextAudio))}
@@ -179,11 +219,20 @@
   </div>
   <div class="player-right">
     {#if !playerFull}
-      <PlayerVolume
-        bind:volume={sliderVolume}
-        {isMuted}
-        onclick={() => remote.toggleMuted()}
+      <PlayerScrobbleStatus
+        {playerFull}
+        {isScrobbled}
+        duration={selectedAudio.duration}
+        bind:scrobbleMeta
+        position="center"
       />
+      <div class="player-volume-wrapper">
+        <PlayerVolume
+          bind:volume={sliderVolume}
+          {isMuted}
+          onclick={() => remote.toggleMuted()}
+        />
+      </div>
     {/if}
   </div>
 </section>
@@ -214,6 +263,12 @@
   }
 
   .player-right {
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+  }
+
+  .player-volume-wrapper {
     max-width: min(220px, 100%);
     width: 100%;
   }

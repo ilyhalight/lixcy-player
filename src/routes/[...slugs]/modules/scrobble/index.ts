@@ -1,72 +1,77 @@
-import type { ScrobbleItem } from "$lib/scrobbles/base";
-import { env } from "$env/dynamic/private";
-import { Elysia, t } from "elysia";
+import { Elysia } from "elysia";
+import { ScrobbleService } from "$server/scrobble/service";
+import {
+  ScrobbleItem,
+  NewAudioScrobbleInfo,
+  AudioScrobbleInfo,
+  AudioScrobbleInfoParams,
+} from "$server/scrobble/type";
+import { ScrobbleMetaNotFound } from "$server/scrobble/error";
 
-const API_HOST = env.MALOJA_API_HOST;
-const API_KEY_SECRET = env.MALOJA_API_KEY;
-
-const ScrobbleItem = t.Object({
-  title: t.String(),
-  artists: t.Array(t.String()),
-  album: t.Optional(t.String()),
-  albumArtists: t.Optional(t.Array(t.String())),
-  duration: t.Number(),
-  length: t.Number(),
-});
-
-type ScrobbleSuccessResponse = {
-  status: "success" | "ok";
-  track: unknown;
-};
-
-type ScrobbleErrorResponse = {
-  status: "error" | "failure" | "no_operation";
-  error: {
-    type: string;
-    desc: string;
-  };
-};
-
-type ScrobbleResponse = ScrobbleErrorResponse | ScrobbleSuccessResponse;
+const prefix = "vk";
 
 export default new Elysia().group("/scrobble", (app) =>
-  app.post(
-    "/",
-    async ({
-      body: { title, artists, album, albumArtists, duration, length },
-    }) => {
-      try {
-        const res = await fetch(`${API_HOST}/apis/mlj_1/newscrobble`, {
-          method: "POST",
-          body: JSON.stringify({
-            title,
-            artists,
-            album,
-            albumartist: albumArtists,
-            duration,
-            length,
-            key: API_KEY_SECRET,
-          }),
-          headers: {
-            "content-type": "application/json",
-            "user-agent": "lixcy-backend/1.0.0",
-          },
-        });
-        const result = (await res.json()) as ScrobbleResponse;
-        if (result.status !== "ok" && result.status !== "success") {
-          console.warn(`Maloja returned ${result.status} status. Failing...`);
-          throw new Error((result as ScrobbleErrorResponse).error.desc);
+  app
+    .error({
+      SCROBBLE_META_NOT_FOUND: ScrobbleMetaNotFound,
+    })
+    .onError(({ code, error, set }) => {
+      if (code === "SCROBBLE_META_NOT_FOUND") {
+        set.status = 404;
+        return {
+          error: error.message,
+        };
+      }
+    })
+    .post(
+      "/",
+      async ({ body }) => {
+        return await ScrobbleService.scrobble(body);
+      },
+      {
+        body: ScrobbleItem,
+      },
+    )
+    .get(
+      "/:ownerId/:audioId/meta",
+      async ({ params: { ownerId, audioId } }) => {
+        const meta = await ScrobbleService.getAudioScrobbleInfo(
+          `${prefix}_${ownerId}_${audioId}`,
+        );
+        if (!meta) {
+          throw new ScrobbleMetaNotFound();
         }
 
-        console.log(`Scrobbled new track: ${artists.join(", ")} - ${title}`);
-        return true;
-      } catch (err) {
-        console.error(`Failed to scrobble to Maloja, because`, err);
-        return false;
-      }
-    },
-    {
-      body: ScrobbleItem,
-    },
-  ),
+        return meta;
+      },
+      {
+        params: AudioScrobbleInfoParams,
+        response: {
+          200: AudioScrobbleInfo,
+        },
+      },
+    )
+    .post(
+      "/:ownerId/:audioId/meta",
+      async ({
+        params: { ownerId, audioId },
+        body: { title, artists, duration },
+      }) => {
+        return await ScrobbleService.saveAudioScrobbleInfo(
+          `${prefix}_${ownerId}_${audioId}`,
+          {
+            title,
+            artists,
+            duration,
+          },
+        );
+      },
+      {
+        body: NewAudioScrobbleInfo,
+        params: AudioScrobbleInfoParams,
+        response: {
+          200: AudioScrobbleInfo,
+        },
+      },
+    ),
 );

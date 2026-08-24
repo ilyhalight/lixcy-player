@@ -1,3 +1,8 @@
+# 0.0.6
+
+- Added support to set custom scrobbling meta (title and artists)
+- Fixed scrobbling audio with "unnamed" album
+
 # 0.0.5
 
 - Fixed scrobbling with 2+ artists as plain text instead of array of artists

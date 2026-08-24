@@ -1,10 +1,13 @@
 {
   "name": "lixcy-player",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "description": "",
   "type": "module",
   "scripts": {
-    "dev": "vite dev",
+    "migrate": "MIGRATOR_ACTION=upgrade bun run src/server/migrator.ts",
+    "migrate:up": "bun run migrate",
+    "migrate:down": "MIGRATOR_ACTION=downgrade bun run src/server/migrator.ts",
+    "dev": "bun --bun vite dev",
     "build": "vite build",
     "preview": "vite preview",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
@@ -21,6 +24,8 @@
     "@toil/vk-audio": "^0.0.9",
     "elysia": "^1.4.29",
     "hls.js": "^1.7.1",
+    "kysely": "^0.29.5",
+    "kysely-bun-worker": "^2.0.1",
     "vidstack": "^1.15.6"
   },
   "devDependencies": {
