@@ -12,17 +12,6 @@ const prefix = "vk";
 
 export default new Elysia().group("/scrobble", (app) =>
   app
-    .error({
-      SCROBBLE_META_NOT_FOUND: ScrobbleMetaNotFound,
-    })
-    .onError(({ code, error, set }) => {
-      if (code === "SCROBBLE_META_NOT_FOUND") {
-        set.status = 404;
-        return {
-          error: error.message,
-        };
-      }
-    })
     .post(
       "/",
       async ({ body }) => {
