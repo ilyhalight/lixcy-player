@@ -1,6 +1,6 @@
 # Lixcy player
 
-![lixcy-player](./images/lixcy-player.png)
+![lixcy-player](./images/promo.png)
 
 Micro player for music ~~from different sources~~ with Material You like design, [Maloja](https://github.com/krateng/maloja) scrobbles ~~and Discord RPC support~~. Have fun
 
@@ -27,7 +27,18 @@ Now, **lixcy player** supports:
 - search audios
 - set like/unlike audios
 
+<details>
+<summary>images</summary>
+
+tracklist:
+
+![lixcy-player](./images/lixcy-player.png)
+
+track info
+
 ![lixcy-player-full](./images/lixcy-player-full.png)
+
+</details>
 
 ## Planned
 
