@@ -1,20 +1,23 @@
 <script lang="ts">
-  let { title, artist } = $props();
+  import type { Artist } from "@toil/vk-audio/types/client/section";
+  import ArtistList from "../Artist/ArtistList.svelte";
+
+  type Props = {
+    title: string;
+    artists: Artist[];
+  };
+
+  let { title, artists }: Props = $props();
 </script>
 
 <div class="player-info">
   <h3 class="player-title">{title}</h3>
-  <p class="player-artist">{artist}</p>
+  <ArtistList {artists} />
 </div>
 
 <style>
   .player-info {
     word-break: break-word;
-  }
-
-  .player-artist {
-    font-weight: 500;
-    color: var(--m3c-on-surface-variant);
   }
 
   :global(.player-full) .player-info {
@@ -25,7 +28,7 @@
     font-size: 2rem;
   }
 
-  :global(.player-full) .player-artist {
+  :global(.player-full .artists-item) {
     font-size: 1.5rem;
   }
 

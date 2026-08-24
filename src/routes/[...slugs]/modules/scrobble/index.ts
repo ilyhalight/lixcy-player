@@ -7,7 +7,7 @@ const API_KEY_SECRET = env.MALOJA_API_KEY;
 
 const ScrobbleItem = t.Object({
   title: t.String(),
-  artist: t.String(),
+  artists: t.Array(t.String()),
   album: t.Optional(t.String()),
   albumArtists: t.Optional(t.Array(t.String())),
   duration: t.Number(),
@@ -33,14 +33,14 @@ export default new Elysia().group("/scrobble", (app) =>
   app.post(
     "/",
     async ({
-      body: { title, artist, album, albumArtists, duration, length },
+      body: { title, artists, album, albumArtists, duration, length },
     }) => {
       try {
         const res = await fetch(`${API_HOST}/apis/mlj_1/newscrobble`, {
           method: "POST",
           body: JSON.stringify({
             title,
-            artist,
+            artists,
             album,
             albumartist: albumArtists,
             duration,
@@ -58,7 +58,7 @@ export default new Elysia().group("/scrobble", (app) =>
           throw new Error((result as ScrobbleErrorResponse).error.desc);
         }
 
-        console.log(`Scrobbled new track: ${artist} - ${title}`);
+        console.log(`Scrobbled new track: ${artists.join(", ")} - ${title}`);
         return true;
       } catch (err) {
         console.error(`Failed to scrobble to Maloja, because`, err);

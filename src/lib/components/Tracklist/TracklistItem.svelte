@@ -5,6 +5,7 @@
   import type { AudioItem } from "@toil/vk-audio/types/client/section";
   import iconFavoriteOutlineRounded from "@ktibow/iconset-material-symbols/favorite-outline-rounded";
   import iconHeartBrokenRounded from "@ktibow/iconset-material-symbols/heart-broken-rounded";
+  import ArtistList from "../Artist/ArtistList.svelte";
 
   export type Props = {
     audio: AudioItem;
@@ -35,7 +36,10 @@
         alt="track thumbnail"
       />
     </div>
-    <ListItem headline={audio.title} overline={audio.artist}></ListItem>
+    <div class="tracklist-item__content">
+      <ArtistList artists={audio.artists} />
+      <p class="tracklist-item__title">{audio.title}</p>
+    </div>
     <div class="tracklist-item__end">
       <p class="tracklist-item__actions">
         <Button
@@ -82,7 +86,10 @@
   .tracklist-item__image-wrapper {
     width: 48px;
     min-width: 48px;
+    max-width: 48px;
     height: 48px;
+    overflow: hidden;
+    text-align: center;
   }
 
   .tracklist-item__image {
@@ -90,6 +97,36 @@
     height: 100%;
     object-fit: cover;
     border-radius: var(--m3-shape-medium);
+    font-size: 0.75rem;
+  }
+
+  .tracklist-item__content {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    max-width: calc(100% - 8.5rem);
+  }
+
+  .tracklist-item__content :global(.artists-item) {
+    font-size: 0.75rem;
+  }
+
+  .tracklist-item__title {
+    font-weight: 400;
+    color: var(--m3c-on-surface);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-wrap: nowrap;
+  }
+
+  @media screen and (max-width: 768px) {
+    .tracklist-item__title {
+      font-size: 0.85rem;
+    }
+
+    .tracklist-item__actions {
+      right: 2.5rem;
+    }
   }
 
   .tracklist-item__duration {

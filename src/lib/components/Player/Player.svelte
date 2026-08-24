@@ -84,12 +84,13 @@
       return;
     }
 
-    const { title, artist, artists, album } = selectedAudio;
+    const { title, album, artists } = selectedAudio;
+    const artistNames = artists.map((art) => art.name);
     const data: ScrobbleItem = {
       title,
-      artist,
+      artists: artistNames,
       album: album ? album.title : undefined,
-      albumArtists: album ? artists?.map((art) => art.name) : undefined,
+      albumArtists: album ? artistNames : undefined,
       length: selectedAudio.duration,
       duration: playingTime,
     };
@@ -152,7 +153,7 @@
     {isPlaying}
     {onPlayPause}
     title={selectedAudio.title}
-    artist={selectedAudio.artist}
+    artists={selectedAudio.artists}
     imageSrc={selectedAudio.thumbnail.photo_600}
     {navTitle}
   />

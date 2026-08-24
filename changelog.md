@@ -1,3 +1,9 @@
+# 0.0.5
+
+- Fixed scrobbling with 2+ artists as plain text instead of array of artists
+- Added unified ArtistList component to display artists in Player and TracklistItem components
+- Reworked TracklistItem content to display artists and title
+
 # 0.0.4
 
 - Fixed tracklist item actions position
@@ -10,7 +16,6 @@
 # 0.0.2
 
 - Splitted `+page.svelte` to components
-
   - Added `Tracklist` components
   - Added `Player` components
 

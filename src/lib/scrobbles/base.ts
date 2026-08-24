@@ -1,6 +1,6 @@
 export type ScrobbleItem = {
   title: string;
-  artist: string;
+  artists: string[];
   album?: string;
   albumArtists?: string[];
   duration: number;
