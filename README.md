@@ -1,8 +1,10 @@
-# Lixcy player
+<div align="center">
+  <h1>Lixcy player</h1>
+  <p>Micro player for music <s>from different sources</s> with Material You like design, <a href="https://github.com/krateng/maloja">Maloja</a> scrobbles <s>and Discord RPC support</s>. Have fun</p>
+  <img src="./images/promo.png" alt="lixcy player promo banner"/>
+</div>
 
-![lixcy-player](./images/promo.png)
-
-Micro player for music ~~from different sources~~ with Material You like design, [Maloja](https://github.com/krateng/maloja) scrobbles ~~and Discord RPC support~~. Have fun
+---
 
 Available sources:
 
