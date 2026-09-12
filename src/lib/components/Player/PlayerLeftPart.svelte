@@ -1,5 +1,4 @@
 <script lang="ts">
-  import type { Artist } from "@toil/vk-audio/types/client/section";
   import PlayerImage from "./PlayerImage.svelte";
   import PlayerInfo from "./PlayerInfo.svelte";
   import PlayerNav from "./PlayerNav.svelte";
@@ -7,23 +6,10 @@
 
   type Props = {
     playerFull?: boolean;
-    isPlaying?: boolean;
     onPlayPause?: () => void;
-    title: string;
-    artists: Artist[];
-    imageSrc?: string;
-    navTitle?: string;
   };
 
-  let {
-    playerFull = $bindable(false),
-    isPlaying = false,
-    onPlayPause,
-    title,
-    artists,
-    imageSrc,
-    navTitle,
-  }: Props = $props();
+  let { playerFull = $bindable(false), onPlayPause }: Props = $props();
   let prevScroll = $state<[number, number]>([0, 0]);
 </script>
 
@@ -52,13 +38,12 @@
     playerFull = true;
   }}
 >
-  <PlayerNav title={navTitle} {prevScroll} bind:playerFull />
-  <PlayerImage src={imageSrc} />
-  <PlayerInfo {title} {artists} />
+  <PlayerNav {prevScroll} bind:playerFull />
+  <PlayerImage />
+  <PlayerInfo />
   <div class="player-left__toggle">
     <PlayerPlayPause
       dataId="player-toggle"
-      {isPlaying}
       buttonSize="s"
       onclick={onPlayPause}
     />

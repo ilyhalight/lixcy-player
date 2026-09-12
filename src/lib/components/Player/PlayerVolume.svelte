@@ -4,23 +4,30 @@
   import iconVolumeUpOutlineRounded from "@ktibow/iconset-material-symbols/volume-up-outline-rounded";
   import iconVolumeOffOutlineRounded from "@ktibow/iconset-material-symbols/volume-off-outline-rounded";
   import type { MouseEventHandler } from "svelte/elements";
+  import { playerState } from "../../../routes/state.svelte";
 
   export type Props = {
-    volume?: number;
-    isMuted?: boolean;
     onclick?: MouseEventHandler<HTMLButtonElement>;
   };
 
-  let { volume = $bindable(0), isMuted = false, onclick }: Props = $props();
+  let { onclick }: Props = $props();
 </script>
 
 <div class="player-volume">
   <Button variant="text" iconType="full" {onclick}>
     <Icon
-      icon={isMuted ? iconVolumeOffOutlineRounded : iconVolumeUpOutlineRounded}
+      icon={playerState.isMuted
+        ? iconVolumeOffOutlineRounded
+        : iconVolumeUpOutlineRounded}
     />
   </Button>
-  <Slider bind:value={volume} min={0} max={100} step={1} data-id="" />
+  <Slider
+    bind:value={playerState.sliderVolume}
+    min={0}
+    max={100}
+    step={1}
+    data-id=""
+  />
 </div>
 
 <style>

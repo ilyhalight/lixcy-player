@@ -16,23 +16,18 @@
 
   import Tooltip, { type TooltipPosition } from "../Tooltip.svelte";
   import { saveMeta, type ScrobbleMeta } from "$lib/scrobbles/base";
+  import { playerState } from "../../../routes/state.svelte";
 
   type Props = {
     playerFull?: boolean;
-    isScrobbled?: boolean;
     position?: TooltipPosition;
-    scrobbleMeta: ScrobbleMeta;
-    duration: number;
     menuOpen?: boolean;
   };
 
   let {
     playerFull = false,
-    isScrobbled = false,
     position = "start",
     menuOpen = $bindable(false),
-    duration,
-    scrobbleMeta = $bindable(),
   }: Props = $props();
   let buttonSize = $derived<"m" | "s">(playerFull ? "m" : "s");
 
@@ -42,11 +37,11 @@
   };
 
   let derivedArtistsOptions = $derived(() => {
-    if (!scrobbleMeta.artists) {
+    if (!playerState.scrobbleMeta?.artists) {
       return [];
     }
 
-    return scrobbleMeta.artists.map<Option>((artist) => ({
+    return playerState.scrobbleMeta.artists.map<Option>((artist) => ({
       label: artist,
       value: `artists-${artist}`,
     }));
@@ -54,7 +49,9 @@
 
   let options = $state<Option[]>([]);
   let chosenArtistsOptions = $state<string[]>([]);
-  let title = $state<string>(scrobbleMeta.title);
+  let title = $state<string>(
+    playerState.scrobbleMeta?.title ?? playerState.computedAudioTitle,
+  );
   let addArtistOpen = $state(false);
   let newArtistName = $state("");
   let isLoading = $state(false);
@@ -91,23 +88,30 @@
   };
 
   const saveScrobbleMeta = async () => {
-    const [ownerId, audioId] = scrobbleMeta.id.split("_").slice(1).map(Number);
+    if (!playerState.scrobbleMeta) {
+      return;
+    }
+
+    const [ownerId, audioId] = playerState.scrobbleMeta.id
+      .split("_")
+      .slice(1)
+      .map(Number);
     const data = await saveMeta(ownerId, audioId, {
       artists: options
         .filter((option) => chosenArtistsOptions.includes(option.value))
         .map((option) => option.label),
       title,
-      duration,
+      duration: playerState.computedAudioDuration,
     });
     if (!data) {
       return;
     }
 
-    scrobbleMeta = data;
+    playerState.scrobbleMeta = data;
   };
 
   $effect(() => {
-    title = scrobbleMeta.title;
+    title = playerState.scrobbleMeta?.title ?? playerState.computedAudioTitle;
     options = derivedArtistsOptions();
     chosenArtistsOptions = derivedArtistsOptions().map(
       (option) => option.value,
@@ -123,11 +127,15 @@
     iconType="full"
     size={buttonSize}
     data-id="player-scrobble"
-    data-scrobbled={isScrobbled}
+    data-scrobbled={playerState.isScrobbled}
     aria-label="Scrobble status"
     onclick={() => (menuOpen = true)}
   >
-    <Icon icon={isScrobbled ? iconMusicNoteRounded : iconMusicOffRounded} />
+    <Icon
+      icon={playerState.isScrobbled
+        ? iconMusicNoteRounded
+        : iconMusicOffRounded}
+    />
   </Button>
 </Tooltip>
 

@@ -1,19 +1,18 @@
 <script lang="ts">
   import { LinearProgress } from "m3-svelte";
   import PlayerProgressTiming from "./PlayerProgressTiming.svelte";
+  import { playerState } from "../../../routes/state.svelte";
 
   type Props = {
-    playingTime: number;
     progress: number;
-    duration: number;
     onProgressClick?: (event: PointerEvent) => void;
   };
 
-  let { playingTime, progress, duration, onProgressClick }: Props = $props();
+  let { progress, onProgressClick }: Props = $props();
 </script>
 
 <div class="player-progress">
-  <PlayerProgressTiming seconds={playingTime} />
+  <PlayerProgressTiming seconds={playerState.playingTime} />
   <LinearProgress
     percent={progress}
     height={8}
@@ -22,7 +21,7 @@
     onclick={onProgressClick}
     data-id="player-time-slider"
   />
-  <PlayerProgressTiming seconds={duration} />
+  <PlayerProgressTiming seconds={playerState.computedAudioDuration} />
 </div>
 
 <style>

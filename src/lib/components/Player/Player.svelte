@@ -7,44 +7,19 @@
   import PlayerProgress from "./PlayerProgress.svelte";
   import PlayerVolume from "./PlayerVolume.svelte";
   import { onMount } from "svelte";
-  import {
-    getMeta,
-    type ScrobbleItem,
-    type ScrobbleMeta,
-  } from "$lib/scrobbles/base";
+  import { getMeta, type ScrobbleItem } from "$lib/scrobbles/base";
   import { MalojaScrobbler } from "$lib/scrobbles/maloja";
   import PlayerScrobbleStatus from "./PlayerScrobbleStatus.svelte";
-  import { app } from "$lib/api";
+  import { playerState } from "../../../routes/state.svelte";
 
   type Props = {
     mediaPlayer: HTMLElement | null;
-    isPlaying?: boolean;
-    isScrobbled?: boolean;
-    volume?: number;
-    sliderVolume?: number;
-    playingTime?: number;
-    prevAudio?: AudioItem;
-    selectedAudio: AudioItem;
-    nextAudio?: AudioItem;
-    navTitle?: string;
     changeSource: (audio: AudioItem) => Promise<void>;
   };
 
   const remote = new MediaRemoteControl();
 
-  let {
-    mediaPlayer,
-    isPlaying = $bindable(false),
-    isScrobbled = $bindable(false),
-    volume = $bindable<number>(0),
-    sliderVolume = $bindable<number>(0),
-    playingTime = $bindable(0),
-    selectedAudio,
-    prevAudio,
-    nextAudio,
-    navTitle,
-    changeSource,
-  }: Props = $props();
+  let { mediaPlayer, changeSource }: Props = $props();
 
   // progress
   let progress = $state(0);
@@ -53,22 +28,24 @@
 
   // toggles
   let playerFull = $state(false);
-  let isMuted = $state(false);
   let canScrobble = $derived(
-    minScrobbleTime > 10 && playingTime > minScrobbleTime,
+    minScrobbleTime > 10 && playerState.playingTime > minScrobbleTime,
   );
 
   const getScrobbleMetaBySelected = () => {
+    if (!playerState.selectedAudio) {
+      return undefined;
+    }
+
+    const { title, artists, ownerId, id: trackId } = playerState.selectedAudio;
+
     return {
-      title: selectedAudio.title,
-      artists: selectedAudio.artists.map((artist) => artist.name),
-      id: `vk_${selectedAudio.ownerId}_${selectedAudio.id}`,
-      trackId: selectedAudio.id,
+      title: title,
+      artists: artists.map((artist) => artist.name),
+      id: `vk_${ownerId}_${trackId}`,
+      trackId: trackId,
     };
   };
-
-  // svelte-ignore state_referenced_locally
-  let scrobbleMeta = $state<ScrobbleMeta>(getScrobbleMetaBySelected());
 
   $effect(() => {
     if (!canScrobble) {
@@ -81,26 +58,30 @@
   });
 
   $effect(() => {
-    console.log("scrobbleMeta updated", scrobbleMeta);
+    console.log("scrobbleMeta updated", playerState.scrobbleMeta);
   });
 
   $effect(() => {
-    const audioId = selectedAudio.id;
-    const ownerId = selectedAudio.ownerId;
+    if (!playerState.selectedAudio) {
+      return;
+    }
+
+    const { id: audioId, ownerId } = playerState.selectedAudio;
+    playerState.scrobbleMeta = getScrobbleMetaBySelected();
     (async () => {
       const scrobbleData = await getMeta(ownerId, audioId);
       if (!scrobbleData) {
-        scrobbleMeta = getScrobbleMetaBySelected();
         return;
       }
 
-      scrobbleMeta = scrobbleData;
+      playerState.scrobbleMeta = scrobbleData;
     })();
   });
 
-  const onPlayPause = () => (isPlaying ? remote.pause() : remote.play());
+  const onPlayPause = () =>
+    playerState.isPlaying ? remote.pause() : remote.play();
   function onProgressClick(event: PointerEvent) {
-    if (!selectedAudio || !event.target) {
+    if (!playerState.selectedAudio || !event.target) {
       return;
     }
 
@@ -111,28 +92,34 @@
       return;
     }
     const percent = event.offsetX / progressSlider.clientWidth;
-    const duration = selectedAudio.duration * percent;
+    const duration = playerState.selectedAudio.duration * percent;
     remote.seek(duration);
   }
 
   async function scrobble() {
-    if (!canScrobble || isScrobbled) {
+    if (
+      !canScrobble ||
+      playerState.isScrobbled ||
+      !playerState.selectedAudio ||
+      !playerState.scrobbleMeta
+    ) {
       return;
     }
 
-    const { album } = selectedAudio;
-    const { title, artists } = scrobbleMeta;
-    const albumName = album && album.title !== "unnamed" ? album.title : undefined;
+    const { album } = playerState.selectedAudio;
+    const { title, artists } = playerState.scrobbleMeta;
+    const albumName =
+      album && album.title !== "unnamed" ? album.title : undefined;
     const data: ScrobbleItem = {
       title,
       artists,
       album: albumName,
-      albumArtists: albumName  ? artists : undefined,
-      length: selectedAudio.duration,
-      duration: playingTime,
+      albumArtists: albumName ? artists : undefined,
+      length: playerState.selectedAudio.duration,
+      duration: playerState.playingTime,
     };
 
-    isScrobbled = true;
+    playerState.isScrobbled = true;
     await MalojaScrobbler.scrobble(data);
   }
 
@@ -144,28 +131,28 @@
     }
 
     player.addEventListener("time-change", (event) => {
-      playingTime = (event as MediaTimeChangeEvent).detail;
+      playerState.playingTime = (event as MediaTimeChangeEvent).detail;
       totalTime = player.duration;
-      progress = (playingTime / player.duration) * 100;
+      progress = (playerState.playingTime / player.duration) * 100;
     });
 
     player.addEventListener("play", () => {
-      isPlaying = true;
+      playerState.isPlaying = true;
     });
 
     player.addEventListener("pause", () => {
-      isPlaying = false;
+      playerState.isPlaying = false;
     });
 
     player.addEventListener("ended", async () => {
-      isPlaying = false;
-      if (nextAudio) {
-        await changeSource(nextAudio);
+      playerState.isPlaying = false;
+      if (playerState.nextAudio) {
+        await changeSource(playerState.nextAudio);
       }
     });
 
     player.addEventListener("loaded-data", () => {
-      remote.changeVolume(volume);
+      remote.changeVolume(playerState.volume);
     });
 
     player.addEventListener("volume-change", () => {
@@ -174,7 +161,7 @@
         return;
       }
 
-      isMuted = player.muted;
+      playerState.isMuted = player.muted;
     });
   });
 </script>
@@ -185,53 +172,24 @@
     "player-full": playerFull,
   }}
 >
-  <PlayerLeftPart
-    bind:playerFull
-    {isPlaying}
-    {onPlayPause}
-    title={selectedAudio.title}
-    artists={selectedAudio.artists}
-    imageSrc={selectedAudio.thumbnail.photo_600}
-    {navTitle}
-  />
+  <PlayerLeftPart bind:playerFull {onPlayPause} />
   <div class="player-middle">
     <PlayerMiddleActions
       {playerFull}
-      hasPrevAudio={!!prevAudio}
-      hasNextAudio={!!nextAudio}
-      {isPlaying}
-      {isMuted}
-      {isScrobbled}
-      duration={selectedAudio.duration}
-      bind:scrobbleMeta
-      bind:volume={sliderVolume}
-      onClickPrev={async () => prevAudio && (await changeSource(prevAudio))}
-      onClickNext={async () => nextAudio && (await changeSource(nextAudio))}
-      onClickPlayPause={() => (isPlaying ? remote.pause() : remote.play())}
+      onClickPrev={async () =>
+        playerState.prevAudio && (await changeSource(playerState.prevAudio))}
+      onClickNext={async () =>
+        playerState.nextAudio && (await changeSource(playerState.nextAudio))}
+      onClickPlayPause={onPlayPause}
       onClickVolume={() => remote.toggleMuted()}
     />
-    <PlayerProgress
-      {playingTime}
-      {progress}
-      duration={selectedAudio.duration}
-      {onProgressClick}
-    />
+    <PlayerProgress {progress} {onProgressClick} />
   </div>
   <div class="player-right">
     {#if !playerFull}
-      <PlayerScrobbleStatus
-        {playerFull}
-        {isScrobbled}
-        duration={selectedAudio.duration}
-        bind:scrobbleMeta
-        position="center"
-      />
+      <PlayerScrobbleStatus {playerFull} position="center" />
       <div class="player-volume-wrapper">
-        <PlayerVolume
-          bind:volume={sliderVolume}
-          {isMuted}
-          onclick={() => remote.toggleMuted()}
-        />
+        <PlayerVolume onclick={() => remote.toggleMuted()} />
       </div>
     {/if}
   </div>

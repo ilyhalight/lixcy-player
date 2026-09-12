@@ -1,9 +1,13 @@
 <script lang="ts">
-  let { src } = $props();
+  import { playerState } from "../../../routes/state.svelte";
 </script>
 
 <div class="player-image__wrapper">
-  <img class="player-image" {src} alt="track poster" />
+  <img
+    class="player-image"
+    src={playerState.selectedAudio?.thumbnail?.photo_600}
+    alt="track poster"
+  />
 </div>
 
 <style>

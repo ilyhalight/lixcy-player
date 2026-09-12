@@ -3,20 +3,20 @@
   import TracklistItem, {
     type Props as TracklistItemProps,
   } from "./TracklistItem.svelte";
+  import { playerState } from "../../../routes/state.svelte";
 
   type Props = {
     audios: AudioItem[];
-    selectedAudioId?: number;
     onclick?: TracklistItemProps["onclick"];
     onlikeToggle: TracklistItemProps["onlikeToggle"];
   };
 
-  let { audios, selectedAudioId, onclick, onlikeToggle }: Props = $props();
+  let { audios, onclick, onlikeToggle }: Props = $props();
 </script>
 
 <ul class="tracklist">
   {#each audios as audio}
-    {@const isSelected = audio.id === selectedAudioId}
+    {@const isSelected = audio.id === playerState.selectedAudio?.id}
     <TracklistItem {audio} {isSelected} {onclick} {onlikeToggle} />
   {/each}
 </ul>

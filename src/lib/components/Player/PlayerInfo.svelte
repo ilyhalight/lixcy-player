@@ -1,18 +1,11 @@
 <script lang="ts">
-  import type { Artist } from "@toil/vk-audio/types/client/section";
   import ArtistList from "../Artist/ArtistList.svelte";
-
-  type Props = {
-    title: string;
-    artists: Artist[];
-  };
-
-  let { title, artists }: Props = $props();
+  import { playerState } from "../../../routes/state.svelte";
 </script>
 
 <div class="player-info">
-  <h3 class="player-title">{title}</h3>
-  <ArtistList {artists} />
+  <h3 class="player-title">{playerState.computedAudioTitle}</h3>
+  <ArtistList artists={playerState.computedAudioArtists} />
 </div>
 
 <style>

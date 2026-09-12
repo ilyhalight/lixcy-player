@@ -1,27 +1,18 @@
 <script lang="ts">
   import { Tabs, LoadingIndicator, Card, TextFieldOutlined } from "m3-svelte";
   import "vidstack/player";
+  import { MediaRemoteControl } from "vidstack";
+  import iconSearch from "@ktibow/iconset-material-symbols/search";
 
   import { LixcyRelay } from "$lib/sources/relay";
   import type { AudioItem } from "@toil/vk-audio/types/client/section";
   import Tracklist from "$lib/components/Tracklist/Tracklist.svelte";
   import Player from "$lib/components/Player/Player.svelte";
-  import iconSearch from "@ktibow/iconset-material-symbols/search";
 
-  import { MediaRemoteControl } from "vidstack";
   import { debounce } from "$lib/utils";
+  import { navigateState, pageState, playerState } from "./state.svelte";
 
   const remote = new MediaRemoteControl();
-
-  let tabs: {
-    name: string;
-    value: string;
-  }[] = $state([]);
-  let tab: string = $state("");
-  let prevTab = $state("");
-  let currentTab = $derived(tabs.find((t) => t.value === tab));
-  // svelte-ignore state_referenced_locally
-  let prevCurrentTab = $state(currentTab);
 
   const UNAVAILABLE_TABS = [
     "PUldVA8FR0RzSVNUUEwbCikZDFQZFlJEfFpFVA0WUVRyXVFEDAZSUzs",
@@ -30,55 +21,25 @@
   ];
 
   let mediaPlayer: HTMLElement | null = $state(null);
-  let selectedAudio: AudioItem | undefined = $state();
 
-  let isPlaying = $state(false);
-  let isScrobbled = $state(false);
-
-  // volume
-  let sliderVolume = $state(5);
-  let volume = $derived(sliderVolume / 100);
-
-  let playingTime = $state(0);
   let search = $state("");
-  let isSearchResult = $state(false);
-
-  let audioList: undefined | AudioItem[] = $state();
-  let prevAudioList: undefined | AudioItem[] = $state();
-  let currentAudioIdx = $derived(
-    audioList?.findIndex((audioItem) => audioItem.id === selectedAudio?.id) ??
-      0,
-  );
-  let prevAudio = $derived(
-    currentAudioIdx > 0 ? audioList?.at(currentAudioIdx - 1) : undefined,
-  );
-  let nextAudio = $derived(audioList?.at(currentAudioIdx + 1));
-  let pageTitle = $derived(
-    selectedAudio
-      ? `${selectedAudio.artist} - ${selectedAudio.title}`
-      : `Lixcy Player`,
-  );
+  let pageTitle = $derived(playerState.fullAudioName ?? `Lixcy Player`);
 
   async function searchAudio(query: string) {
     const result = await LixcyRelay.searchAudio(query);
     const isEmptyResult = !result || (result && !result.audios.length);
     if (isEmptyResult) {
-      isSearchResult = false;
-      tab = prevTab;
-      currentTab = prevCurrentTab;
-      audioList = prevAudioList;
+      navigateState.isSearchResult = false;
+      playerState.audioList = playerState.prevAudioList;
       return;
     }
 
-    if (!isSearchResult) {
-      prevTab = tab;
-      prevAudioList = audioList;
-      prevCurrentTab = currentTab;
+    if (!navigateState.isSearchResult) {
+      playerState.prevAudioList = playerState.audioList;
     }
 
-    currentTab = undefined;
-    isSearchResult = true;
-    audioList = result.audios;
+    navigateState.isSearchResult = true;
+    playerState.audioList = result.audios;
   }
 
   async function changeSource(audio: AudioItem) {
@@ -96,20 +57,19 @@
 
     player.pause();
     await provider.pause();
-
     await provider.loadSource({
       src: audio.fileUrl,
       type: "application/x-mpegurl",
     });
 
-    selectedAudio = audio;
-    remote.changeVolume(volume);
+    playerState.selectedAudio = audio;
+    remote.changeVolume(playerState.volume);
     remote.changeDuration(0);
-    playingTime = 0;
-    isScrobbled = false;
+    playerState.playingTime = 0;
+    playerState.isScrobbled = false;
     remote.play();
     await provider.play();
-    isPlaying = true;
+    playerState.isPlaying = true;
   }
 
   async function getPageData(sectionId?: string) {
@@ -125,7 +85,7 @@
     const usedSectionId =
       sectionId || musicSection?.id || sections.defaultSection;
     const section = await LixcyRelay.getSection(usedSectionId);
-    tab = usedSectionId;
+    navigateState.current.id = usedSectionId;
     if (!section) {
       throw new Error("Failed to load section data");
     }
@@ -137,24 +97,28 @@
 
     const musicTab = sections.sections.find((sec) => sec.id === usedSectionId);
 
-    tabs = musicTab
-      ? [
-          {
-            name: musicTab.title,
-            value: musicTab.id,
-          },
-        ]
-      : [];
+    pageState.section = section;
+    pageState.tabs = [
+      {
+        name: "Explore",
+        value: "explore",
+      },
+      ...(musicTab
+        ? [
+            {
+              name: musicTab.title,
+              value: musicTab.id,
+            },
+          ]
+        : []),
+    ];
 
-    audioList = section.audios;
+    playerState.audioList = section.audios;
 
-    const data = {
+    return {
       sections,
       section,
-      tabs,
     };
-
-    return data;
   }
 
   const onSearch = async () => {
@@ -163,37 +127,25 @@
 
   const onSearchInputStop = debounce(async () => {
     await onSearch();
-  }, 500);
+  }, 350);
 </script>
 
 <svelte:head>
   <title>{pageTitle}</title>
 </svelte:head>
 
-{#if !!selectedAudio}
-  <Player
-    {mediaPlayer}
-    bind:isPlaying
-    bind:isScrobbled
-    bind:volume
-    bind:sliderVolume
-    bind:playingTime
-    {changeSource}
-    {selectedAudio}
-    {prevAudio}
-    {nextAudio}
-    navTitle={currentTab?.name}
-  />
+{#if !!playerState.selectedAudio}
+  <Player {mediaPlayer} {changeSource} />
 {/if}
 
 <section class="player-page">
-  {#await getPageData(tab)}
+  {#await getPageData(navigateState.current.id)}
     <div class="player-loading">
       <LoadingIndicator title="loading page data..." />
     </div>
   {:then data}
     <div class="player-tabs">
-      <Tabs items={data.tabs} bind:tab />
+      <Tabs items={pageState.tabs} bind:tab={navigateState.current.id} />
     </div>
 
     <div class="player-search">
@@ -210,17 +162,15 @@
     </div>
 
     <Card variant="elevated">
-      <!-- <h1>{data.section.title}</h1> -->
       <h1>
-        {currentTab?.name ?? "All tracks"}
+        {navigateState.current.title}
       </h1>
     </Card>
-    {#if UNAVAILABLE_TABS.includes(currentTab?.value!)}
+    {#if UNAVAILABLE_TABS.includes(navigateState.current.tab?.value!)}
       <p>This tab isn't supported yet :c</p>
     {:else}
       <Tracklist
-        audios={audioList ?? data.section.audios}
-        selectedAudioId={selectedAudio?.id}
+        audios={playerState.audioList ?? data.section.audios}
         onclick={changeSource}
         onlikeToggle={async (audio: AudioItem, isLiked: boolean) => {
           await LixcyRelay.toggleLike(audio.id, audio.ownerId, isLiked);
@@ -233,7 +183,7 @@
 
 <media-player
   bind:this={mediaPlayer}
-  {volume}
+  volume={playerState.volume}
   viewType="audio"
   streamType="on-demand"
   logLevel="warn"

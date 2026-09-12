@@ -35,6 +35,19 @@ export default new Elysia().group("/vk", (app) =>
       },
     )
     .get(
+      "/section/blocks",
+      async ({ query: { ownerId } }) => {
+        return await client.getSectionsWithBlocks(
+          ownerId ? String(ownerId) : undefined,
+        );
+      },
+      {
+        query: t.Object({
+          ownerId: t.Optional(t.Number()),
+        }),
+      },
+    )
+    .get(
       "/section/:sectionId",
       async ({ params: { sectionId }, query: { startOffset } }) => {
         return await client.getSection(sectionId, startOffset);

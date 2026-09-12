@@ -1,18 +1,14 @@
 <script lang="ts">
   import { Button, Icon } from "m3-svelte";
   import iconKeyboardArrowDownRounded from "@ktibow/iconset-material-symbols/keyboard-arrow-down-rounded";
+  import { navigateState } from "../../../routes/state.svelte";
 
   type Props = {
     playerFull?: boolean;
-    title?: string;
     prevScroll?: [number, number];
   };
 
-  let {
-    playerFull = $bindable(false),
-    title = "",
-    prevScroll = [0, 0],
-  }: Props = $props();
+  let { playerFull = $bindable(false), prevScroll = [0, 0] }: Props = $props();
 </script>
 
 <div class="player-nav">
@@ -34,7 +30,7 @@
   </Button>
   <div class="player-nav__content">
     <p class="player-nav__desc">Now playing</p>
-    <h4 class="player-nav__title">{title}</h4>
+    <h4 class="player-nav__title">{navigateState.current.title}</h4>
   </div>
 </div>
 

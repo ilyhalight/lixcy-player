@@ -14,6 +14,19 @@ export abstract class LixcyRelay {
 
     return data;
   }
+  static async getSectionsWithBlocks(ownerId?: number) {
+    const { data, error } = await app.api.vk.section.blocks.get({
+      query: {
+        ownerId,
+      },
+    });
+    if (error) {
+      console.error(error);
+      return false;
+    }
+
+    return data;
+  }
 
   static async getSection(sectionId: string) {
     const { data, error } = await app.api.vk.section({ sectionId }).get();

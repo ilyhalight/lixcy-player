@@ -4,8 +4,6 @@
   import iconSkipPreviousRounded from "@ktibow/iconset-material-symbols/skip-previous-rounded";
   import type { MouseEventHandler } from "svelte/elements";
 
-  import type { Artist } from "@toil/vk-audio/types/client/section";
-
   import PlayerVolume, {
     type Props as PlayerVolumeProps,
   } from "./PlayerVolume.svelte";
@@ -13,18 +11,10 @@
     type Props as PlayerPlayPauseProps,
   } from "./PlayerPlayPause.svelte";
   import PlayerScrobbleStatus from "./PlayerScrobbleStatus.svelte";
-  import type { ScrobbleMeta } from "$lib/scrobbles/base";
+  import { playerState } from "../../../routes/state.svelte";
 
   type Props = {
     playerFull?: boolean;
-    hasPrevAudio?: boolean;
-    hasNextAudio?: boolean;
-    isPlaying?: boolean;
-    isMuted?: boolean;
-    isScrobbled?: boolean;
-    volume?: number;
-    duration?: number;
-    scrobbleMeta: ScrobbleMeta;
     onClickPrev?: MouseEventHandler<HTMLButtonElement>;
     onClickNext?: MouseEventHandler<HTMLButtonElement>;
     onClickPlayPause?: PlayerPlayPauseProps["onclick"];
@@ -33,14 +23,6 @@
 
   let {
     playerFull = false,
-    hasPrevAudio = false,
-    hasNextAudio = false,
-    isPlaying = false,
-    isMuted = false,
-    isScrobbled = false,
-    duration = 1,
-    scrobbleMeta = $bindable(),
-    volume = $bindable<number>(0),
     onClickPrev,
     onClickNext,
     onClickPlayPause,
@@ -52,12 +34,7 @@
 <div class="player-middle__actions">
   <div class="player-middle__actions-left">
     {#if playerFull}
-      <PlayerScrobbleStatus
-        {playerFull}
-        {isScrobbled}
-        {duration}
-        bind:scrobbleMeta
-      />
+      <PlayerScrobbleStatus {playerFull} />
     {/if}
   </div>
   <div class="player-middle__actions-middle">
@@ -65,17 +42,17 @@
       variant="text"
       iconType="full"
       size={buttonSize}
-      disabled={!hasPrevAudio}
+      disabled={!playerState.hasPrevAudio}
       onclick={onClickPrev}
     >
       <Icon icon={iconSkipPreviousRounded} />
     </Button>
-    <PlayerPlayPause {isPlaying} {buttonSize} onclick={onClickPlayPause} />
+    <PlayerPlayPause {buttonSize} onclick={onClickPlayPause} />
     <Button
       variant="text"
       iconType="full"
       size={buttonSize}
-      disabled={!hasNextAudio}
+      disabled={!playerState.hasNextAudio}
       onclick={onClickNext}
     >
       <Icon icon={iconSkipNextRounded} />
@@ -83,7 +60,7 @@
   </div>
   <div class="player-middle__actions-right">
     {#if playerFull}
-      <PlayerVolume bind:volume {isMuted} onclick={onClickVolume} />
+      <PlayerVolume onclick={onClickVolume} />
     {/if}
   </div>
 </div>

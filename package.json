@@ -1,6 +1,6 @@
 {
   "name": "lixcy-player",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "description": "",
   "type": "module",
   "scripts": {
@@ -18,12 +18,12 @@
   "license": "MIT",
   "dependencies": {
     "@elysia/eden": "^1.4.10",
-    "@elysia/openapi": "^1.4.15",
+    "@elysia/openapi": "^1.4.16",
     "@tauri-apps/api": "^2.11.1",
-    "@tauri-apps/plugin-opener": "^2.5.4",
-    "@toil/vk-audio": "^0.0.9",
-    "elysia": "^1.4.29",
-    "hls.js": "^1.7.1",
+    "@tauri-apps/plugin-opener": "^2.5.5",
+    "@toil/vk-audio": "^0.0.10",
+    "elysia": "^1.4.30",
+    "hls.js": "^1.7.3",
     "kysely": "^0.29.5",
     "kysely-bun-worker": "^2.0.1",
     "vidstack": "^1.15.6"
@@ -35,12 +35,12 @@
     "@sveltejs/kit": "^2.70.3",
     "@sveltejs/vite-plugin-svelte": "^7.3.0",
     "@tauri-apps/cli": "^2.11.4",
-    "@types/bun": "^1.4.0",
+    "@types/bun": "^1.4.2",
     "m3-svelte": "^7.2.0",
-    "svelte": "^5.56.10",
+    "svelte": "^5.57.0",
     "svelte-check": "^4.7.6",
     "typescript": "^6.0.3",
-    "vite": "^8.2.2",
+    "vite": "^8.3.0",
     "vite-plugin-functions-mixins": "^0.4.1"
   }
 }

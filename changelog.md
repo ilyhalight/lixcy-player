@@ -1,3 +1,8 @@
+# 0.0.7
+
+- Decrease delay before start search after user stop typing
+- Refactoring with global state management
+
 # 0.0.6
 
 - Added support to set custom scrobbling meta (title and artists)
