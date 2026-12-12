@@ -194,6 +194,16 @@
   playsInline
   class="internal-media-player"
   src={currentSrc}
+  onvolumechangecapture={(event) => {
+    const target = event.target as HTMLMediaElement;
+    if (!target || !(target instanceof HTMLAudioElement)) {
+      return;
+    }
+
+    if (target.volume !== playerState.volume) {
+      target.volume = playerState.volume;
+    }
+  }}
 >
 <media-provider></media-provider>
   <!-- <media-audio-layout></media-audio-layout> -->
