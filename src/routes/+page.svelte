@@ -21,6 +21,7 @@
   ];
 
   let mediaPlayer: HTMLElement | null = $state(null);
+  let currentSrc = $state("stub.m3u8")
 
   let search = $state("");
   let pageTitle = $derived(playerState.fullAudioName ?? `Lixcy Player`);
@@ -57,9 +58,10 @@
 
     player.pause();
     await provider.pause();
+    currentSrc = audio.fileUrl;
     await provider.loadSource({
       src: audio.fileUrl,
-      type: "application/x-mpegurl",
+      type: audio.fileUrl.includes(".m3u8") ? "application/x-mpegurl" : "audio/mpeg",
     });
 
     playerState.selectedAudio = audio;
@@ -191,9 +193,9 @@
   crossOrigin
   playsInline
   class="internal-media-player"
+  src={currentSrc}
 >
-  <media-provider><source src="stub.m3u8" /></media-provider>
-
+<media-provider></media-provider>
   <!-- <media-audio-layout></media-audio-layout> -->
 </media-player>
 

@@ -1,3 +1,7 @@
+# 0.0.8
+
+- Added support mp3 links
+
 # 0.0.7
 
 - Decrease delay before start search after user stop typing
